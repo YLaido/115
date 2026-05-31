@@ -1,0 +1,18 @@
+0 verbose cli C:\nvm4w\nodejs\node.exe C:\nvm4w\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@11.13.0
+2 info using node@v24.16.0
+3 silly config load:file:C:\Users\easeware\AppData\Local\nvm\v24.16.0\node_modules\npm\npmrc
+4 silly config load:file:C:\Users\easeware\Documents\codex-workspace\115-plugin\115-repo\.npmrc
+5 silly config load:file:C:\Users\easeware\.npmrc
+6 silly config load:file:C:\nvm4w\nodejs\etc\npmrc
+7 verbose title npm run build
+8 verbose argv "run" "build" "--cache" ".npm-cache"
+9 verbose logfile logs-max:10 dir:C:\Users\easeware\Documents\codex-workspace\115-plugin\115-repo\.npm-cache\_logs\2026-05-24T07_29_23_777Z-
+10 verbose logfile C:\Users\easeware\Documents\codex-workspace\115-plugin\115-repo\.npm-cache\_logs\2026-05-24T07_29_23_777Z-debug-0.log
+11 silly logfile done cleaning log files
+12 verbose cwd C:\Users\easeware\Documents\codex-workspace\115-plugin\115-repo
+13 verbose os Windows_NT 10.0.26100
+14 verbose node v24.16.0
+15 verbose npm  v11.13.0
+16 verbose exit 1
+17 verbose code 1

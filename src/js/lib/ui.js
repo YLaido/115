@@ -1,10 +1,10 @@
-import Core from './core'
+﻿import Core from './core'
 import Store from './store'
 
 class UI {
   constructor () {
-    this.version = '0.5.1'
-    this.updateDate = '2022/10/02'
+    this.version = '0.6.0'
+    this.updateDate = '2026/05/24'
     Store.on('updateView', (configData) => {
       this.updateSetting(configData)
       this.updateMenu(configData)
@@ -12,300 +12,180 @@ class UI {
   }
 
   init () {
-    this.context = document.querySelector('iframe[rel="wangpan"]').contentDocument
     this.addSettingUI()
     this.addTextExport()
     Store.trigger('initConfigData')
   }
 
-  addMenu (element, position) {
-    const menu = `
-      <div id="exportMenu" class="export">
-        <a class="export-button">导出下载</a>
-        <div id="aria2List" class="export-menu">
-          <a class="export-menu-item" id="batchOpen" href="javascript:void(0);">批量打开</a>
-          <a class="export-menu-item" id="aria2Text" href="javascript:void(0);">文本导出</a>
-          <a class="export-menu-item" id="settingButton" href="javascript:void(0);">设置</a>
-        </div>
-      </div>`
-    if (element) {
-      element.insertAdjacentHTML(position, menu)
-    } else {
-      return
-    }
-    const exportMenu = this.context.querySelector('#exportMenu')
-    exportMenu.addEventListener('mouseenter', () => {
-      exportMenu.classList.add('open-o')
-    })
-    exportMenu.addEventListener('mouseleave', () => {
-      exportMenu.classList.remove('open-o')
-    })
-    const settingButton = this.context.querySelector('#settingButton')
-    const settingMenu = document.querySelector('#settingMenu')
-    settingButton.addEventListener('click', (event) => {
-      settingMenu.classList.add('open-o')
-    })
-    // fix click select file
-    const aria2List = this.context.querySelector('#aria2List')
-    aria2List.addEventListener('mousedown', (event) => {
-      event.stopPropagation()
-    })
-  }
-
-  addContextMenuRPCSectionWithCallback (callback) {
-    const addContextMenuRPCSection = (node) => {
-      const dom = '<div class="cell" id="more-menu-rpc-section"><ul></ul></div>'
-      node.insertAdjacentHTML('beforebegin', dom)
-      if (this.mostRecentConfigData) {
-        this.updateMenu(this.mostRecentConfigData)
-      }
-      if (callback) {
-        callback()
-      }
-    }
-
-    const contextMenuNode = this.context.querySelector('body > .context-menu .cell')
-    if (contextMenuNode) {
-      addContextMenuRPCSection(contextMenuNode)
-    } else if ('MutationObserver' in window) {
-      const body = this.context.querySelector('body')
-      const observer = new MutationObserver((mutationsList) => {
-        const contextMenuNode = this.context.querySelector('body > .context-menu .cell')
-        if (contextMenuNode) {
-          observer.disconnect()
-          addContextMenuRPCSection(contextMenuNode)
-        }
-      })
-      observer.observe(body, {
-        childList: true
-      })
-    }
-  }
-
   resetMenu () {
-    this.context.querySelectorAll('#more-menu-rpc-section li').forEach((item) => {
-      item.remove()
-    })
-    this.context.querySelectorAll('.rpc-button').forEach((rpc) => {
-      rpc.remove()
-    })
+    const menu = document.querySelector('#aria2Menu')
+    if (!menu) return
+    menu.querySelectorAll('.rpc-item').forEach((item) => item.remove())
+    menu.querySelectorAll('.menu-separator').forEach((item) => item.remove())
   }
 
   updateMenu (configData) {
     this.resetMenu()
-    const { rpcList } = configData
-    let rpcDOMList = ''
-    let contextMenuDOMList = ''
-    rpcList.forEach((rpc) => {
-      const rpcDOM = `<a class="export-menu-item rpc-button" href="javascript:void(0);" data-url=${rpc.url}>${rpc.name}</a>`
-      rpcDOMList += rpcDOM
-      contextMenuDOMList += `<li><a href="javascript:void(0);" data-url=${rpc.url}>${rpc.name}</a></li>`
-    })
-    this.context.querySelector('#aria2List').insertAdjacentHTML('afterbegin', rpcDOMList)
+    const menu = document.querySelector('#aria2Menu')
+    if (!menu) return
 
-    const contextMenuSection = this.context.querySelector('#more-menu-rpc-section ul')
-    if (contextMenuSection) {
-      contextMenuSection.insertAdjacentHTML('afterbegin', contextMenuDOMList)
+    const { rpcList } = configData || {}
+    const list = rpcList || []
+
+    let html = ''
+    list.forEach((rpc) => {
+      html += `<div class="rpc-item" data-url="${rpc.url}" style="padding:8px 16px;cursor:pointer;font-size:13px;color:#333;display:flex;align-items:center;gap:8px" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background=''">`
+      html += `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#2777F8"></span>`
+      html += `${rpc.name}</div>`
+    })
+
+    if (list.length > 0) {
+      html += `<div class="menu-separator" style="height:1px;background:#e8e9ea;margin:4px 12px"></div>`
     }
+    html += `<div id="batchOpen" style="padding:8px 16px;cursor:pointer;font-size:13px;color:#333" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background=''">批量打开</div>`
+    html += `<div id="aria2Text" style="padding:8px 16px;cursor:pointer;font-size:13px;color:#333" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background=''">文本导出</div>`
+    html += `<div class="menu-separator" style="height:1px;background:#e8e9ea;margin:4px 12px"></div>`
+    html += `<div id="settingButton" style="padding:8px 16px;cursor:pointer;font-size:13px;color:#333" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background=''">设置</div>`
+
+    menu.innerHTML = html
+    this.mostRecentConfigData = configData
   }
 
   addTextExport () {
+    if (document.querySelector('#textMenu')) return
     const text = `
-      <div id="textMenu" class="modal text-menu">
-        <div class="modal-inner">
-          <div class="modal-header">
-            <div class="modal-title">文本导出</div>
-            <div class="modal-close">×</div>
+      <div id="textMenu" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.2);z-index:10000;width:500px;max-height:80vh;overflow:auto">
+        <div style="padding:20px 24px;border-bottom:1px solid #e8e9ea;display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:16px;font-weight:600">文本导出</div>
+          <div class="modal-close" style="cursor:pointer;font-size:20px;color:#999;line-height:1">&times;</div>
+        </div>
+        <div style="padding:20px 24px">
+          <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+            <a id="aria2Txt" download="aria2c.down" style="padding:8px 16px;background:#2777F8;color:white;border-radius:6px;text-decoration:none;font-size:13px">保存为Aria2文件</a>
+            <a id="idmTxt" download="idm.ef2" style="padding:8px 16px;background:#2777F8;color:white;border-radius:6px;text-decoration:none;font-size:13px">保存为IDM文件</a>
+            <a id="downloadLinkTxt" download="link.txt" style="padding:8px 16px;background:#2777F8;color:white;border-radius:6px;text-decoration:none;font-size:13px">保存下载链接</a>
+            <a id="copyDownloadLinkTxt" href="javascript:void(0)" style="padding:8px 16px;background:#2777F8;color:white;border-radius:6px;text-decoration:none;font-size:13px">复制下载链接</a>
           </div>
-          <div class="modal-body">
-            <div class="text-menu-row">
-              <a class="text-menu-button" href="javascript:void(0);" id="aria2Txt" download="aria2c.down">存为Aria2文件</a>
-              <a class="text-menu-button" href="javascript:void(0);" id="idmTxt" download="idm.ef2">存为IDM文件</a>
-              <a class="text-menu-button" href="javascript:void(0);" id="downloadLinkTxt" download="link.txt">保存下载链接</a>
-              <a class="text-menu-button" href="javascript:void(0);" id="copyDownloadLinkTxt">拷贝下载链接</a>
-            </div>
-            <div class="text-menu-row">
-              <textarea class="text-menu-textarea" type="textarea" wrap="off" spellcheck="false" id="aria2CmdTxt"></textarea>
-            </div>
-          </div>
+          <textarea id="aria2CmdTxt" readonly style="width:100%;height:200px;border:1px solid #e0e0e0;border-radius:6px;padding:12px;font-size:12px;font-family:monospace;resize:none;box-sizing:border-box"></textarea>
         </div>
       </div>`
     document.body.insertAdjacentHTML('beforeend', text)
-    const textMenu = document.querySelector('#textMenu')
-    const close = textMenu.querySelector('.modal-close')
-    const copyDownloadLinkTxt = textMenu.querySelector('#copyDownloadLinkTxt')
-    copyDownloadLinkTxt.addEventListener('click', () => {
-      Core.copyText(copyDownloadLinkTxt.dataset.link)
-    })
-    close.addEventListener('click', () => {
-      textMenu.classList.remove('open-o')
-      this.resetTextExport()
-    })
-  }
 
-  resetTextExport () {
     const textMenu = document.querySelector('#textMenu')
-    textMenu.querySelector('#aria2Txt').href = ''
-    textMenu.querySelector('#idmTxt').href = ''
-    textMenu.querySelector('#downloadLinkTxt').href = ''
-    textMenu.querySelector('#aria2CmdTxt').value = ''
-    textMenu.querySelector('#copyDownloadLinkTxt').dataset.link = ''
+    textMenu.querySelector('.modal-close').addEventListener('click', () => {
+      textMenu.style.display = 'none'
+    })
+    textMenu.addEventListener('click', (e) => {
+      if (e.target === textMenu) textMenu.style.display = 'none'
+    })
+
+    document.querySelector('#copyDownloadLinkTxt').addEventListener('click', function () {
+      const link = this.dataset.link
+      if (link) Core.copyText(link)
+    })
   }
 
   addSettingUI () {
+    if (document.querySelector('#settingMenu')) return
     const setting = `
-      <div id="settingMenu" class="modal setting-menu">
-        <div class="modal-inner">
-          <div class="modal-header">
-            <div class="modal-title">导出设置</div>
-            <div class="modal-close">×</div>
+      <div id="settingMenu" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.2);z-index:10001;width:560px;max-height:85vh;overflow:auto">
+        <div style="padding:20px 24px;border-bottom:1px solid #e8e9ea;display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:16px;font-weight:600">设置</div>
+          <div class="modal-close" style="cursor:pointer;font-size:20px;color:#999;line-height:1">&times;</div>
+        </div>
+        <div style="padding:20px 24px">
+          <div style="margin-bottom:16px">
+            <label style="display:block;font-size:13px;color:#666;margin-bottom:6px">Aria2 RPC 地址</label>
+            <div class="rpc-list">
+              <div class="setting-menu-row rpc-s" style="display:flex;gap:8px;margin-bottom:8px">
+                <input class="name-s" spellcheck="false" placeholder="名称" style="flex:1;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px">
+                <input class="url-s" spellcheck="false" placeholder="示例: http://token:RPC密钥@127.0.0.1:6800/jsonrpc" style="flex:3;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px">
+              </div>
+            </div>
+            <button id="addRPC" style="padding:6px 12px;background:#f0f4ff;color:#2777F8;border:1px solid #2777F8;border-radius:6px;cursor:pointer;font-size:12px">+ 添加RPC</button>
           </div>
-          <div class="modal-body">
-            <div class="setting-menu-message">
-              <label class="setting-menu-label orange-o" id="message"></label>
+          <div style="margin-bottom:12px;display:flex;align-items:center;gap:8px">
+            <input type="checkbox" class="configSync-s" id="configSync" style="width:16px;height:16px">
+            <label for="configSync" style="font-size:13px;color:#333">同步配置到云端</label>
+          </div>
+          <div style="margin-bottom:12px;display:flex;align-items:center;gap:8px">
+            <input type="checkbox" class="sha1Check-s" id="sha1Check" style="width:16px;height:16px">
+            <label for="sha1Check" style="font-size:13px;color:#333">SHA1校验</label>
+          </div>
+          <div style="margin-bottom:12px;display:flex;align-items:center;gap:8px">
+            <input type="checkbox" class="vip-s" id="vip" style="width:16px;height:16px">
+            <label for="vip" style="font-size:13px;color:#333">VIP会员 (使用proapi)</label>
+          </div>
+          <div style="margin-bottom:12px;display:flex;align-items:center;gap:8px">
+            <input type="checkbox" class="small-s" id="small" style="width:16px;height:16px">
+            <label for="small" style="font-size:13px;color:#333">小文件优先</label>
+          </div>
+          <div style="margin-bottom:12px">
+            <label style="display:block;font-size:13px;color:#666;margin-bottom:4px">请求间隔 (ms)</label>
+            <input class="interval-s" type="number" value="300" style="width:100%;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px;box-sizing:border-box">
+          </div>
+          <div style="margin-bottom:12px">
+            <label style="display:block;font-size:13px;color:#666;margin-bottom:4px">下载路径</label>
+            <input class="downloadPath-s" placeholder="如: /downloads/115" style="width:100%;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px;box-sizing:border-box">
+          </div>
+          <div style="margin-bottom:12px">
+            <label style="display:block;font-size:13px;color:#666;margin-bottom:4px">User-Agent</label>
+            <input class="userAgent-s" placeholder="自定义UA" style="width:100%;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px;box-sizing:border-box">
+            <div style="margin-top:4px;display:flex;align-items:center;gap:6px">
+              <input type="checkbox" class="browser-userAgent-s" id="browserUA" style="width:14px;height:14px">
+              <label for="browserUA" style="font-size:12px;color:#999">使用浏览器UA</label>
             </div>
-            <div class="setting-menu-row rpc-s">
-              <div class="setting-menu-name">
-                <input class="setting-menu-input name-s" spellcheck="false" placeholder="名称">
-              </div>
-              <div class="setting-menu-value">
-                <input class="setting-menu-input url-s" spellcheck="false" placeholder="示例: http://token:RPC密钥@127.0.0.1:6800/jsonrpc">
-                <a class="setting-menu-button" id="addRPC" href="javascript:void(0);">添加RPC地址</a>
-              </div>
-            </div><!-- /.setting-menu-row -->
-            <div class="setting-menu-row">
-              <div class="setting-menu-name">
-                <label class="setting-menu-label">配置同步</label>
-              </div>
-              <div class="setting-menu-value">
-                <input type="checkbox" class="setting-menu-checkbox configSync-s">
-              </div>
-            </div><!-- /.setting-menu-row -->
-            <div class="setting-menu-row">
-              <div class="setting-menu-name">
-                <label class="setting-menu-label">SHA1校验</label>
-              </div>
-              <div class="setting-menu-value">
-                <input type="checkbox" class="setting-menu-checkbox sha1Check-s">
-              </div>
-            </div><!-- /.setting-menu-row -->
-            <div class="setting-menu-row">
-              <div class="setting-menu-name">
-                <label class="setting-menu-label">115会员</label>
-              </div>
-              <div class="setting-menu-value">
-                <input type="checkbox" class="setting-menu-checkbox vip-s">
-              </div>
-            </div><!-- /.setting-menu-row -->
-            <div class="setting-menu-row">
-              <div class="setting-menu-name">
-                <label class="setting-menu-label">小文件优先</label>
-              </div>
-              <div class="setting-menu-value">
-                <input type="checkbox" class="setting-menu-checkbox small-s">
-              </div>
-            </div><!-- /.setting-menu-row -->
-            <div class="setting-menu-row">
-              <div class="setting-menu-name">
-                <label class="setting-menu-label">递归下载间隔</label>
-              </div>
-              <div class="setting-menu-value">
-                <input class="setting-menu-input small-o interval-s" type="number" spellcheck="false">
-                <label class="setting-menu-label">(单位:毫秒)</label>
-                <a class="setting-menu-button version-s" id="testAria2" href="javascript:void(0);">测试连接，成功显示版本号</a>
-              </div>
-            </div><!-- /.setting-menu-row -->
-            <div class="setting-menu-row">
-              <div class="setting-menu-name">
-                <label class="setting-menu-label">下载路径</label>
-              </div>
-              <div class="setting-menu-value">
-                <input class="setting-menu-input downloadPath-s" placeholder="只能设置为绝对路径" spellcheck="false">
-              </div>
-            </div><!-- /.setting-menu-row -->
-            <div class="setting-menu-row">
-              <div class="setting-menu-name">
-                <label class="setting-menu-label">User-Agent</label>
-              </div>
-              <div class="setting-menu-value">
-                <input class="setting-menu-input userAgent-s" spellcheck="false">
-                <label class="setting-menu-label"></label>
-                <input type="checkbox" class="setting-menu-checkbox browser-userAgent-s">
-                <label class="setting-menu-label for-checkbox">使用浏览器 UA</label>
-              </div>
-            </div><!-- /.setting-menu-row -->
-            <div class="setting-menu-row">
-              <div class="setting-menu-name">
-                <label class="setting-menu-label">Referer</label>
-              </div>
-              <div class="setting-menu-value">
-                <input class="setting-menu-input referer-s" spellcheck="false">
-              </div>
-            </div><!-- /.setting-menu-row -->
-            <div class="setting-menu-row">
-              <div class="setting-menu-name">
-                <label class="setting-menu-label">Headers</label>
-              </div>
-              <div class="setting-menu-value">
-                <textarea class="setting-menu-input textarea-o headers-s" type="textarea" spellcheck="false"></textarea>
-              </div>
-            </div><!-- /.setting-menu-row -->
-          </div><!-- /.setting-menu-body -->
-          <div class="modal-footer">
-            <div class="setting-menu-copyright">
-              <div class="setting-menu-item">
-                <label class="setting-menu-label">&copy; Copyright</label>
-                <a class="setting-menu-link" href="https://github.com/acgotaku/115" target="_blank">雪月秋水</a>
-              </div>
-              <div class="setting-menu-item">
-                <label class="setting-menu-label">Version: ${this.version}</label>
-                <label class="setting-menu-label">Update date: ${this.updateDate}</label>
-              </div>
-            </div><!-- /.setting-menu-copyright -->
-            <div class="setting-menu-operate">
-              <a class="setting-menu-button large-o blue-o" id="apply" href="javascript:void(0);">应用</a>
-              <a class="setting-menu-button large-o" id="reset" href="javascript:void(0);">重置</a>
-            </div>
+          </div>
+          <div style="margin-bottom:12px">
+            <label style="display:block;font-size:13px;color:#666;margin-bottom:4px">Referer</label>
+            <input class="referer-s" placeholder="自定义Referer" style="width:100%;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px;box-sizing:border-box">
+          </div>
+          <div style="margin-bottom:16px">
+            <label style="display:block;font-size:13px;color:#666;margin-bottom:4px">自定义Headers (每行一个)</label>
+            <textarea class="headers-s" placeholder="Header: Value" style="width:100%;height:80px;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:12px;resize:none;box-sizing:border-box"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button id="apply" style="padding:8px 20px;background:#2777F8;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px">保存</button>
+            <button id="reset" style="padding:8px 20px;background:#f0f0f0;color:#333;border:1px solid #d1d4d6;border-radius:6px;cursor:pointer;font-size:13px">重置</button>
+            <button id="testAria2" style="padding:8px 16px;background:white;color:#2777F8;border:1px solid #2777F8;border-radius:6px;cursor:pointer;font-size:12px">测试连接，成功显示版本号</button>
+            <span id="message" style="font-size:12px;color:#999;margin-left:auto"></span>
           </div>
         </div>
       </div>`
     document.body.insertAdjacentHTML('beforeend', setting)
+
     const settingMenu = document.querySelector('#settingMenu')
-    const close = settingMenu.querySelector('.modal-close')
-    close.addEventListener('click', () => {
-      settingMenu.classList.remove('open-o')
-      this.resetSetting()
+    settingMenu.querySelector('.modal-close').addEventListener('click', () => {
+      settingMenu.style.display = 'none'
     })
-    const addRPC = document.querySelector('#addRPC')
-    addRPC.addEventListener('click', () => {
-      const rpcDOMList = document.querySelectorAll('.rpc-s')
-      const RPC = `
-        <div class="setting-menu-row rpc-s">
-          <div class="setting-menu-name">
-            <input class="setting-menu-input name-s" spellcheck="false" placeholder="名称">
-          </div>
-          <div class="setting-menu-value">
-            <input class="setting-menu-input url-s" spellcheck="false" placeholder="示例: http://token:RPC密钥@127.0.0.1:6800/jsonrpc">
-          </div>
-        </div><!-- /.setting-menu-row -->`
-      Array.from(rpcDOMList).pop().insertAdjacentHTML('afterend', RPC)
+    settingMenu.addEventListener('click', (e) => {
+      if (e.target === settingMenu) settingMenu.style.display = 'none'
     })
-    const apply = document.querySelector('#apply')
-    const message = document.querySelector('#message')
-    apply.addEventListener('click', () => {
+
+    document.querySelector('#addRPC').addEventListener('click', () => {
+      const rpcList = document.querySelector('.rpc-list')
+      const row = document.createElement('div')
+      row.className = 'setting-menu-row rpc-s'
+      row.style.cssText = 'display:flex;gap:8px;margin-bottom:8px'
+      row.innerHTML = '<input class="name-s" spellcheck="false" placeholder="名称" style="flex:1;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px"><input class="url-s" spellcheck="false" placeholder="示例: http://token:RPC密钥@127.0.0.1:6800/jsonrpc" style="flex:3;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px">'
+      rpcList.appendChild(row)
+    })
+
+    document.querySelector('#apply').addEventListener('click', () => {
       this.saveSetting()
-      message.innerText = '设置已保存'
+      document.querySelector('#message').innerText = '设置已保存'
     })
 
-    const reset = document.querySelector('#reset')
-    reset.addEventListener('click', () => {
+    document.querySelector('#reset').addEventListener('click', () => {
       Store.trigger('clearConfigData')
-      message.innerText = '设置已重置'
+      document.querySelector('#message').innerText = '设置已重置'
     })
 
-    const testAria2 = document.querySelector('#testAria2')
-    testAria2.addEventListener('click', () => {
-      Core.getVersion(Store.getConfigData('rpcList')[0].url, testAria2)
+    document.querySelector('#testAria2').addEventListener('click', function () {
+      const firstRpc = document.querySelector('.url-s')
+      if (firstRpc && firstRpc.value) {
+        Core.getVersion(firstRpc.value, this)
+      }
     })
 
     const userAgentField = document.querySelector('.userAgent-s')
@@ -317,48 +197,46 @@ class UI {
 
   resetSetting () {
     const message = document.querySelector('#message')
-    message.innerText = ''
+    if (message) message.innerText = ''
     const testAria2 = document.querySelector('#testAria2')
-    testAria2.innerText = '测试连接，成功显示版本号'
+    if (testAria2) testAria2.innerText = '测试连接，成功显示版本号'
   }
 
   updateSetting (configData) {
-    const { rpcList, configSync, sha1Check, vip, small, interval, downloadPath, userAgent, browserUserAgent, referer, headers } = configData
-    // reset dom
-    document.querySelectorAll('.rpc-s').forEach((rpc, index) => {
-      if (index !== 0) {
-        rpc.remove()
-      }
+    const { rpcList, configSync, sha1Check, vip, small, interval, downloadPath, userAgent, browserUserAgent, referer, headers } = configData || {}
+    document.querySelectorAll('.rpc-s').forEach((rpc) => rpc.remove())
+    const rpcListContainer = document.querySelector('.rpc-list')
+    if (!rpcListContainer) return
+
+    const list = rpcList || [{ name: '', url: '' }]
+    list.forEach((rpc) => {
+      const row = document.createElement('div')
+      row.className = 'setting-menu-row rpc-s'
+      row.style.cssText = 'display:flex;gap:8px;margin-bottom:8px'
+      row.innerHTML = `<input class="name-s" value="${rpc.name || ''}" spellcheck="false" placeholder="名称" style="flex:1;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px"><input class="url-s" value="${rpc.url || ''}" spellcheck="false" placeholder="示例: http://token:RPC密钥@127.0.0.1:6800/jsonrpc" style="flex:3;padding:8px 12px;border:1px solid #d1d4d6;border-radius:6px;font-size:13px">`
+      rpcListContainer.appendChild(row)
     })
-    rpcList.forEach((rpc, index) => {
-      const rpcDOMList = document.querySelectorAll('.rpc-s')
-      if (index === 0) {
-        rpcDOMList[index].querySelector('.name-s').value = rpc.name
-        rpcDOMList[index].querySelector('.url-s').value = rpc.url
-      } else {
-        const RPC = `
-          <div class="setting-menu-row rpc-s">
-            <div class="setting-menu-name">
-              <input class="setting-menu-input name-s" value="${rpc.name}" spellcheck="false" placeholder="名称">
-            </div>
-            <div class="setting-menu-value">
-              <input class="setting-menu-input url-s" value="${rpc.url}" spellcheck="false" placeholder="示例: http://token:RPC密钥@127.0.0.1:6800/jsonrpc">
-            </div>
-          </div><!-- /.setting-menu-row -->`
-        Array.from(rpcDOMList).pop().insertAdjacentHTML('afterend', RPC)
-      }
-    })
-    document.querySelector('.configSync-s').checked = configSync
-    document.querySelector('.sha1Check-s').checked = sha1Check
-    document.querySelector('.vip-s').checked = vip
-    document.querySelector('.small-s').checked = small
-    document.querySelector('.interval-s').value = interval
-    document.querySelector('.downloadPath-s').value = downloadPath
-    document.querySelector('.userAgent-s').value = userAgent
-    document.querySelector('.userAgent-s').disabled = browserUserAgent
-    document.querySelector('.browser-userAgent-s').checked = browserUserAgent
-    document.querySelector('.referer-s').value = referer
-    document.querySelector('.headers-s').value = headers
+
+    const configSyncEl = document.querySelector('.configSync-s')
+    if (configSyncEl) configSyncEl.checked = configSync
+    const sha1CheckEl = document.querySelector('.sha1Check-s')
+    if (sha1CheckEl) sha1CheckEl.checked = sha1Check
+    const vipEl = document.querySelector('.vip-s')
+    if (vipEl) vipEl.checked = vip
+    const smallEl = document.querySelector('.small-s')
+    if (smallEl) smallEl.checked = small
+    const intervalEl = document.querySelector('.interval-s')
+    if (intervalEl) intervalEl.value = interval || 300
+    const dpEl = document.querySelector('.downloadPath-s')
+    if (dpEl) dpEl.value = downloadPath || ''
+    const uaEl = document.querySelector('.userAgent-s')
+    if (uaEl) { uaEl.value = userAgent || ''; uaEl.disabled = browserUserAgent }
+    const buaEl = document.querySelector('.browser-userAgent-s')
+    if (buaEl) buaEl.checked = browserUserAgent
+    const refEl = document.querySelector('.referer-s')
+    if (refEl) refEl.value = referer || ''
+    const hdrsEl = document.querySelector('.headers-s')
+    if (hdrsEl) hdrsEl.value = headers || ''
 
     this.mostRecentConfigData = configData
   }
@@ -368,35 +246,22 @@ class UI {
     const rpcList = Array.from(rpcDOMList).map((rpc) => {
       const name = rpc.querySelector('.name-s').value
       const url = rpc.querySelector('.url-s').value
-      if (name && url) {
-        return { name, url }
-      } else {
-        return null
-      }
+      if (name && url) return { name, url }
+      return null
     }).filter(el => el)
-    const configSync = document.querySelector('.configSync-s').checked
-    const sha1Check = document.querySelector('.sha1Check-s').checked
-    const vip = document.querySelector('.vip-s').checked
-    const small = document.querySelector('.small-s').checked
-    const interval = document.querySelector('.interval-s').value
-    const downloadPath = document.querySelector('.downloadPath-s').value
-    const userAgent = document.querySelector('.userAgent-s').value
-    const browserUserAgent = document.querySelector('.browser-userAgent-s').checked
-    const referer = document.querySelector('.referer-s').value
-    const headers = document.querySelector('.headers-s').value
 
     const configData = {
       rpcList,
-      configSync,
-      sha1Check,
-      vip,
-      small,
-      interval,
-      downloadPath,
-      userAgent,
-      browserUserAgent,
-      referer,
-      headers
+      configSync: document.querySelector('.configSync-s')?.checked || false,
+      sha1Check: document.querySelector('.sha1Check-s')?.checked || false,
+      vip: document.querySelector('.vip-s')?.checked || false,
+      small: document.querySelector('.small-s')?.checked || false,
+      interval: document.querySelector('.interval-s')?.value || 300,
+      downloadPath: document.querySelector('.downloadPath-s')?.value || '',
+      userAgent: document.querySelector('.userAgent-s')?.value || '',
+      browserUserAgent: document.querySelector('.browser-userAgent-s')?.checked || false,
+      referer: document.querySelector('.referer-s')?.value || '',
+      headers: document.querySelector('.headers-s')?.value || ''
     }
     Store.trigger('setConfigData', configData)
   }

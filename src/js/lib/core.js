@@ -1,4 +1,4 @@
-import Store from './store'
+﻿import Store from './store'
 
 class Core {
   constructor () {
@@ -37,7 +37,16 @@ class Core {
   }
 
   showToast (message, type) {
-    window.postMessage({ type: 'showToast', data: { message, type } }, location.origin)
+    // Create a simple toast notification
+    const toast = document.createElement('div')
+    const colors = { inf: '#2777F8', war: '#f59e0b', err: '#ef4444' }
+    toast.style.cssText = `position:fixed;top:20px;right:20px;z-index:99999;padding:12px 20px;border-radius:8px;color:white;font-size:14px;max-width:400px;box-shadow:0 4px 12px rgba(0,0,0,0.15);transition:opacity 0.3s;background:${colors[type] || colors.inf}`
+    toast.textContent = message
+    document.body.appendChild(toast)
+    setTimeout(() => {
+      toast.style.opacity = '0'
+      setTimeout(() => toast.remove(), 300)
+    }, 2000)
   }
 
   getHashParameter (name) {
@@ -88,7 +97,7 @@ class Core {
     }
   }
 
-  // 解析 RPC地址 返回验证数据 和地址
+  // 解析 RPC 地址，返回认证信息和地址
   parseURL (url) {
     const parseURL = new URL(url)
     let authStr = parseURL.username ? `${parseURL.username}:${decodeURI(parseURL.password)}` : null
@@ -137,9 +146,9 @@ class Core {
     const { authStr, path } = this.parseURL(rpcPath)
     this.sendToBackground('rpcVersion', this.generateParameter(authStr, path, data), (version) => {
       if (version) {
-        element.innerText = `Aria2版本为: ${version}`
+        element.innerText = `Aria2版本: ${version}`
       } else {
-        element.innerText = '错误,请查看是否开启Aria2'
+        element.innerText = '错误，请检查是否开启 Aria2'
       }
     })
   }
@@ -147,12 +156,12 @@ class Core {
   copyText (text) {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(() => {
-        this.showToast('拷贝成功~', 'inf')
+        this.showToast('复制成功~', 'inf')
       }).catch(() => {
-        this.showToast('拷贝失败 QAQ', 'err')
+        this.showToast('复制失败 QAQ', 'err')
       })
     } else {
-      this.showToast('拷贝失败 QAQ', 'err')
+      this.showToast('复制失败 QAQ', 'err')
     }
   }
 
@@ -202,9 +211,9 @@ class Core {
       }
       this.sendToBackground('rpcData', this.generateParameter(authStr, path, rpcData), (success) => {
         if (success) {
-          this.showToast('下载成功!赶紧去看看吧~', 'inf')
+          this.showToast('下载任务已发送到 Aria2', 'inf')
         } else {
-          this.showToast('下载失败!是不是没有开启Aria2?', 'err')
+          this.showToast('发送失败，请检查 Aria2 是否已启动', 'err')
         }
       })
     })
@@ -240,3 +249,4 @@ class Core {
 }
 
 export default new Core()
+

@@ -17,6 +17,12 @@ Use fake115 can Sign in on Chrome: https://github.com/kkHAIKE/fake115
 * Chrome : Click **Settings** -> **Extensions**, drag `115.crx` file to the page, install it, or check **Developer mode** -> **Load unpacked extension**, navigate to the `release` folder.
 * Firefox : Open **about:debugging** in Firefox, click "Load Temporary Add-on" and navigate to the `release` folder, select `manifest.json`, click OK.
 
+## v0.6.1 Notes (2026-05-31)
+
+- This fork includes compatibility updates for the new 115 web UI.
+- Build output is in the `dist` folder.
+- Chrome install for this fork: enable developer mode and load unpacked from `dist`.
+
 ## License
 
 ![GPLv3](https://www.gnu.org/graphics/gplv3-127x51.png)

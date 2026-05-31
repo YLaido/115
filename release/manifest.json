@@ -4,14 +4,22 @@
   },
   "content_scripts": [
     {
-      "js": ["js/start.js"],
-      "matches": ["*://*.115.com/*"],
+      "js": [
+        "js/start.js"
+      ],
+      "matches": [
+        "*://*.115.com/*"
+      ],
       "run_at": "document_end"
     },
     {
-      "css": ["css/style.css"],
+      "css": [
+        "css/style.css"
+      ],
       "all_frames": true,
-      "matches": ["*://*.115.com/*"]
+      "matches": [
+        "*://*.115.com/*"
+      ]
     }
   ],
   "default_locale": "en",
@@ -21,13 +29,26 @@
     "48": "img/logo48.png",
     "128": "img/logo128.png"
   },
-  "web_accessible_resources": [{
-    "resources": ["js/115.js"],
-    "matches": ["*://*.115.com/*"]
-  }],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "js/115.js"
+      ],
+      "matches": [
+        "*://*.115.com/*"
+      ]
+    }
+  ],
   "manifest_version": 3,
-  "permissions": ["cookies", "storage", "notifications", "scripting"],
-  "host_permissions": ["*://*.115.com/*"],
+  "permissions": [
+    "cookies",
+    "storage",
+    "notifications",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://*.115.com/*"
+  ],
   "name": "__MSG_appName__",
-  "version": "0.5.1"
+  "version": "0.6.0"
 }
